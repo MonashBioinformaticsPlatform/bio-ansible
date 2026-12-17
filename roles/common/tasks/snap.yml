@@ -7,3 +7,14 @@
     classic: true
   with_items:
     - aws-cli
+
+# Keep only one previous revision of each snap (default is two). Disabled
+# revisions otherwise fill the small root disk on these hosts.
+- name: Limit retained snap revisions
+  tags: snap
+  become: yes
+  shell: |
+    [ "$(snap get system refresh.retain 2>/dev/null)" = 2 ] && exit 0
+    snap set system refresh.retain=2 && echo changed
+  register: snap_retain
+  changed_when: "changed in snap_retain.stdout"
