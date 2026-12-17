@@ -13,3 +13,6 @@
 
 - import_tasks: xz_mitigation.yml
   tags: [xz, security]
+
+- import_tasks: dirtywrap.yml
+  tags: [dirty-wrap, security]

@@ -1,6 +1,6 @@
 ---
 - name: applying security mitigations not covered by distro updates
-  hosts: [common]
+  hosts: "{{ target_hosts | default('common') }}"
   remote_user: "{{ sudo_guy }}"
   roles:
     # security mitigations

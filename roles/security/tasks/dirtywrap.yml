@@ -1,0 +1,46 @@
+---
+# Mitigate DirtyWrap (kTLS) — Ubuntu only
+# https://seclists.org/oss-sec/2026/q4/1214
+
+- name: Get list of active modules
+  command: lsmod
+  register: lsmod_output
+  changed_when: false
+
+- name: Parse loaded modules into list
+  set_fact:
+    loaded_modules: "{{ lsmod_output.stdout_lines[1:] | map('split') | map('first') | list }}"
+  when: lsmod_output.stdout_lines is defined
+
+- name: Report loaded DirtyWrap-related kernel modules
+  debug:
+    msg: "WARNING: Kernel module '{{ item }}' is currently loaded on {{ inventory_hostname }}"
+  loop:
+    - bonding
+    - tls
+  when:
+    - loaded_modules is defined
+    - item in loaded_modules
+
+- name: Attempt to unload DirtyWrap-related kernel modules
+  command: "modprobe -r {{ item }}"
+  loop:
+    - bonding
+    - tls
+  failed_when: false
+  changed_when: false
+  when:
+    - loaded_modules is defined
+    - item in loaded_modules
+
+- name: Persistently disable DirtyWrap-related kernel modules
+  copy:
+    dest: /etc/modprobe.d/dirtywrap.conf
+    content: |
+      install tls /bin/false
+    mode: "0644"
+  register: modprobe_dirtywrap
+
+- name: Update initramfs after DirtyWrap modprobe changes
+  command: update-initramfs -u
+  when: modprobe_dirtywrap.changed | default(false)
